@@ -76,7 +76,7 @@ kill_tunnel(){
 # directly; it sets LAST_CLIENT_PID.
 LAST_CLIENT_PID=""
 run_client(){ # $1=logfile $2=nomux(1/0); sets LAST_CLIENT_PID
-  local envs=(HV_INSTALL_LOG=1 HV_VUSB_LOG=1 HV_LIBUSB_LOG=1 HV_USB_OUT_CHUNK=262144 https_proxy=socks5h://127.0.0.1:1080 HTTPS_PROXY=socks5h://127.0.0.1:1080 http_proxy=socks5h://127.0.0.1:1080 HTTP_PROXY=socks5h://127.0.0.1:1080 SSL_CERT_FILE=$BASE/restore/ca_bundle.pem CURL_CA_BUNDLE=$BASE/restore/ca_bundle.pem)
+  local envs=(HV_INSTALL_LOG=1 HV_VUSB_LOG=1 HV_LIBUSB_LOG=1 HV_USB_OUT_CHUNK=262144 KC_DELAY_SEC=60 https_proxy=socks5h://127.0.0.1:1080 HTTPS_PROXY=socks5h://127.0.0.1:1080 http_proxy=socks5h://127.0.0.1:1080 HTTP_PROXY=socks5h://127.0.0.1:1080 SSL_CERT_FILE=$BASE/restore/ca_bundle.pem CURL_CA_BUNDLE=$BASE/restore/ca_bundle.pem)
   [ "$2" = 1 ] && envs+=(HV_NO_MUX=1)
   env "${envs[@]}" "$BASE/restore/build/restore" "$SOCK" "$IPSW" "$WORK" "$ECID" >> "$1" 2>&1 &
   LAST_CLIENT_PID=$!
