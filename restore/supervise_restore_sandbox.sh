@@ -95,7 +95,7 @@ run_cycle(){
   rm -f "$SOCK"
 
   # --- harness (guest) ---
-  FAST=1 VUSB_SOCK=$SOCK "$BASE/tests/h_rom" "$BASE/bootrom/AVPBooter.vmapple2.bin" 2048 200000 1 >> "$HLOG" 2>&1 &
+  FAST=1 SHACAP=1 VUSB_SOCK=$SOCK "$BASE/tests/shacap/h_rom" "$BASE/bootrom/AVPBooter.vmapple2.bin" 2048 200000 1 >> "$HLOG" 2>&1 &
   HPID=$!
   log "harness pid $HPID log $HLOG"
   sleep 20
