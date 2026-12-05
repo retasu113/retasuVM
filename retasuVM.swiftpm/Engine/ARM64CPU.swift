@@ -5511,6 +5511,13 @@ extension ARM64CPU {
             let shift = 2 * elemBits - combined
             let srcBytes = elemBytes * 2
             let count = 8 / elemBytes
+            // Q=1（SHRN2/SQSHRN2/UQSHRN2）: 結果は Vd の上位半分へ入り、下位半分は
+            // 保持される。根拠: QEMU do_vec_shift_imm_narrow (translate-a64.c) は
+            // write_vec_element(..., a->q, MO_64) で宛先半分を選んで書き、
+            // clear_vec_high は q=0 のときだけ上位半分をゼロにする。
+            // Q=0（SHRN 等）は従来通り: 結果は下位半分、上位半分はゼロ。
+            if q { out = vRegBytes(rd) }
+            let baseLane = q ? count : 0
             for i in 0..<count {
                 let r: UInt64
                 if opc == 16 {
@@ -5523,14 +5530,23 @@ extension ARM64CPU {
                     let shifted = shift >= 64 ? (sv < 0 ? Int64(-1) : 0) : (sv >> shift)
                     r = saturateSigned(shifted, bits: elemBits)
                 } else {
-                    // UQSHRN
-                    let sv = laneSigned(n, i, srcBytes)
-                    let shifted = shift >= 64 ? (sv < 0 ? Int64(-1) : 0) : (sv >> shift)
-                    r = saturateUnsigned(shifted, bits: elemBits)
+                    // UQSHRN: ソースは符号なし・論理シフト・符号なし飽和
+                    // （QEMU gen_uqshrn_* (translate-a64.c): tcg_gen_shri_i64 +
+                    // neon_narrow_sat_u*、要素読みも符号なし = TRANS(UQSHRN_v,
+                    // do_vec_shift_imm_narrow, a, uqshrn_fns, 0)）。
+                    // 従来は laneSigned + 算術シフトで SQSHRUN の意味になっていた
+                    // （差分テスト E1–E6 で発覚、2026-12-05 同時に修正）。
+                    let sv = laneGet(n, i, srcBytes)
+                    let shifted = shift >= 64 ? UInt64(0) : (sv >> shift)
+                    r = saturateUnsigned(Int64(bitPattern: shifted), bits: elemBits)
                 }
-                laneSet(&out, i, elemBytes, r)
+                laneSet(&out, baseLane + i, elemBytes, r)
             }
-            setVRegBytes(rd, out, q: false)
+            if q {
+                setVRegBytes(rd, out)
+            } else {
+                setVRegBytes(rd, out, q: false)
+            }
             return true
         }
 
